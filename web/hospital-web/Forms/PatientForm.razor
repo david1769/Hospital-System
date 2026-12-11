@@ -117,11 +117,11 @@
             // --- 4. THE POST vs. PUT LOGIC SWITCH ---
             if (NewPatient.Id != 0)
             {
-                response = await Http.PutAsJsonAsync($"https://hospital-api-ya93.onrender.com/api/Patient/{NewPatient.Id}", NewPatient);
+                response = await Http.PutAsJsonAsync("api/Patient/update", NewPatient);
             }
             else
             {
-                response = await Http.PostAsJsonAsync("https://hospital-api-ya93.onrender.com/api/Patient/create-patient", NewPatient);
+                response = await Http.PostAsJsonAsync("api/Patient/create", NewPatient);
             }
 
             // --- Response Handling and Callback Invocation ---
@@ -139,6 +139,15 @@
                     NewPatient = new Patient { DateOfBirth = DateTime.Today }; // Reset form for next entry
                                                                                // Notify the parent (PatientManagement) to refresh the list
                     await OnPatientCreated.InvokeAsync();
+                }
+            }
+            else
+            {
+                var detail = await response.Content.ReadAsStringAsync();
+                statusMessage = $"Error saving patient: API returned {(int)response.StatusCode} ({response.ReasonPhrase}).";
+                if (!string.IsNullOrWhiteSpace(detail))
+                {
+                    statusMessage += $" {detail}";
                 }
             }
 
