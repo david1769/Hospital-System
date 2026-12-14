@@ -62,9 +62,10 @@ if (Uri.TryCreate(databaseConnection, UriKind.Absolute, out var databaseUri)
         Username = Uri.UnescapeDataString(credentials[0]),
         Password = Uri.UnescapeDataString(credentials[1]),
         SslMode = Npgsql.SslMode.Require,
-        TrustServerCertificate = true
-
-    }.ConnectionString;
+        ChannelBinding = Npgsql.ChannelBinding.Require
+        // Neon presents a publicly-trusted certificate chain, so Npgsql's default
+        // validation is left on (TrustServerCertificate is obsolete in Npgsql 9).
+    }.ConnectionString;  // end of converted DATABASE_URL
 }
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
@@ -75,7 +76,15 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>()
     .AddDefaultTokenProviders();
 
 var jwtSettings = builder.Configuration.GetSection("JwtSettings");
-var secretKey = Encoding.ASCII.GetBytes(jwtSettings["Secret"]);
+var jwtSecret = jwtSettings["Secret"];
+
+if (string.IsNullOrWhiteSpace(jwtSecret) || jwtSecret.Length < 32)
+{
+    throw new InvalidOperationException(
+        "Set JwtSettings:Secret (env var JwtSettings__Secret) to a value of at least 32 characters.");
+}
+
+var secretKey = Encoding.ASCII.GetBytes(jwtSecret);
 
 builder.Services.AddAuthentication(options =>
 {
@@ -126,6 +135,13 @@ builder.Services.AddTransient<IQueryRepository<ReferenceDataCategory>, Reference
 builder.Services.AddAutoMapper(typeof(Program)); 
 
 
+
+// Render (and most PaaS hosts) inject the port the container must listen on.
+var listenPort = Environment.GetEnvironmentVariable("PORT");
+if (!string.IsNullOrWhiteSpace(listenPort))
+{
+    builder.WebHost.UseUrls($"http://0.0.0.0:{listenPort}");
+}
 
 var app = builder.Build();
 

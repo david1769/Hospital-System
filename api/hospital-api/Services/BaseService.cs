@@ -76,10 +76,6 @@ namespace hospital_api.Services
             {
                 var newEntity = _mapper.Map<T>(request);
                 var existingEntity = await queryRepository.GetByPlainId(newEntity.Id);
-
-                await commandRepository.Create(newEntity);
-               
-
                 if (existingEntity != null)
                 {
                     response.StatusCode = ResponseStatus.BadRequest;
@@ -87,6 +83,7 @@ namespace hospital_api.Services
    
                    return response;
                 }
+                await commandRepository.Create(newEntity);
                 response.Data = await PostCreate(newEntity);
                 response.StatusCode = ResponseStatus.Ok;
             }
