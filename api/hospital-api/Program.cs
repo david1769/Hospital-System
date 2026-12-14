@@ -164,3 +164,37 @@ app.UseAuthorization();
 app.MapControllers(); 
 
 app.Run();
+
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    await db.Database.MigrateAsync(); // optional: applies pending migrations
+
+    async Task<ReferenceDataCategory> Cat(string name)
+    {
+        var c = db.Set<ReferenceDataCategory>().FirstOrDefault(x => x.Name == name);
+        if (c == null)
+        {
+            c = new ReferenceDataCategory { Name = name };
+            db.Add(c);
+            await db.SaveChangesAsync();
+        }
+        return c;
+    }
+
+    async Task Seed(string category, params string[] names)
+    {
+        var cat = await Cat(category);
+        foreach (var n in names)
+        {
+            if (!db.Set<ReferenceData>().Any(x => x.ReferenceDataCategoryId == cat.Id && x.Name == n))
+                db.Add(new ReferenceData { ReferenceDataCategoryId = cat.Id, Name = n, Value = n });
+        }
+        await db.SaveChangesAsync();
+    }
+
+    await Seed("Insurance Provider", "Discovery Health", "Bonitas", "Momentum Health", "GEMS", "None");
+    await Seed("Appointment Status", "Scheduled", "Completed", "Cancelled", "No Show");
+    await Seed("Department", "General Practice", "Cardiology", "Pediatrics", "Radiology", "Emergency");
+}
+
