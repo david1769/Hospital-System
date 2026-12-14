@@ -48,5 +48,15 @@ namespace hospital_api.Data
             });
 
         }
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+  {
+    configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
+    configurationBuilder.Properties<DateTime?>().HaveConversion<NullableUtcDateTimeConverter>();
+}
+
+
+
+
     }
 }
