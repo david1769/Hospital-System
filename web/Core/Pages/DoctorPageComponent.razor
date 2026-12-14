@@ -36,6 +36,10 @@
         {
             <p class="text-center text-gray-500 py-12">Loading doctors...</p>
         }
+        else if (!string.IsNullOrWhiteSpace(errorMessage))
+        {
+            <p class="text-center text-red-600 py-12">@errorMessage</p>
+        }
         else if (!doctors.Any())
         {
             <p class="text-center text-gray-500 py-12">No doctors found.</p>
@@ -202,11 +206,13 @@
                 var pagedResult = await DoctorService.SearchPagedAsync(searchTerm.Trim());
                 doctors = pagedResult?.Items?.ToList() ?? new();
             }
+            errorMessage = null;
         }
         catch (Exception ex)
         {
             Console.WriteLine($"Search error: {ex.Message}");
-            doctors.Clear();
+            doctors = new();
+            errorMessage = "Unable to load doctors. Please try again later.";
         }
         finally
         {

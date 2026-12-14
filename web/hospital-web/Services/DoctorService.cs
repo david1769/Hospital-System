@@ -50,20 +50,12 @@ namespace hospital_web.Services
 
         public async Task<PagedResponse<Doctor>> SearchPagedAsync(string term)
         {
-            try
-            {
-                var url = $"api/Doctor/find?Search={Uri.EscapeDataString(term)}";
-                var responseMessage = await _httpClient.GetAsync(url);
-                responseMessage.EnsureSuccessStatusCode();
+            var url = $"api/Doctor/find?Search={Uri.EscapeDataString(term)}";
+            var responseMessage = await _httpClient.GetAsync(url);
+            responseMessage.EnsureSuccessStatusCode();
 
-                var response = await responseMessage.Content.ReadFromJsonAsync<PagedResponse<Doctor>>();
-                return response ?? new PagedResponse<Doctor>();
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"SearchPagedAsync Error: {ex.Message}");
-                return new PagedResponse<Doctor>();
-            }
+            var response = await responseMessage.Content.ReadFromJsonAsync<PagedResponse<Doctor>>();
+            return response ?? throw new InvalidOperationException("The doctor search endpoint returned an empty response.");
         }
 
         public async Task<List<Doctor>?> GetActiveDoctorsCountAsync()

@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: hospital-api
+    runtime: docker
+    plan: free
+    region: oregon
+    rootDir: api/hospital-api
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/Patient/get-all
+    autoDeployTrigger: commit
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      # Neon connection string — prompted for in the Render Dashboard during
+      # Blueprint creation, never stored in git.
+      - key: DATABASE_URL
+        sync: false
+      # Replaces the placeholder value in appsettings.json.
+      - key: JwtSettings__Secret
+        generateValue: true
