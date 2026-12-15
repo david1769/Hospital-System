@@ -101,8 +101,11 @@ builder.Services.AddAuthentication(options =>
         IssuerSigningKey = new SymmetricSecurityKey(secretKey),
         ValidateIssuer = false,
         ValidateAudience = false,
-        ClockSkew = TimeSpan.Zero
+        ClockSkew = TimeSpan.Zero,
+        NameClaimType = System.Security.Claims.ClaimTypes.Name,
+        RoleClaimType = System.Security.Claims.ClaimTypes.Role,
     };
+    
 });
 
 
@@ -112,7 +115,12 @@ builder.Services.AddScoped<IDoctorService, DoctorService>();
 builder.Services.AddScoped<IAppointmentService, AppointmentService>();
 builder.Services.AddScoped<IReferenceData, ReferenceDataService>();
 builder.Services.AddScoped<IReferenceDataCategory, ReferenceDataCategoryService>();
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(o =>
+{
+    // Every endpoint needs a valid token unless marked [AllowAnonymous]
+    o.FallbackPolicy = new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser().Build();
+});
 builder.Services.AddHttpContextAccessor();
 
 
@@ -155,41 +163,14 @@ if (app.Environment.IsDevelopment())
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-    db.Database.Migrate();
+    await db.Database.MigrateAsync();
+
+    var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+    foreach (var r in new[] { "Admin", "Doctor", "Staff" })
+        if (!await roles.RoleExistsAsync(r))
+            await roles.CreateAsync(new IdentityRole(r));
 }
 
-using (var scope = app.Services.CreateScope())
-{
-    var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-    await db.Database.MigrateAsync(); // optional: applies pending migrations
-
-    async Task<ReferenceDataCategory> Cat(string name)
-    {
-        var c = db.Set<ReferenceDataCategory>().FirstOrDefault(x => x.Name == name);
-        if (c == null)
-        {
-            c = new ReferenceDataCategory { Name = name };
-            db.Add(c);
-            await db.SaveChangesAsync();
-        }
-        return c;
-    }
-
-    async Task Seed(string category, params string[] names)
-    {
-        var cat = await Cat(category);
-        foreach (var n in names)
-        {
-            if (!db.Set<ReferenceData>().Any(x => x.ReferenceDataCategoryId == cat.Id && x.Name == n))
-                db.Add(new ReferenceData { ReferenceDataCategoryId = cat.Id, Name = n, Value = n });
-        }
-        await db.SaveChangesAsync();
-    }
-
-    await Seed("Insurance Provider", "Discovery Health", "Bonitas", "Momentum Health", "GEMS", "None");
-    await Seed("Appointment Status", "Scheduled", "Completed", "Cancelled", "No Show");
-    await Seed("Department", "General Practice", "Cardiology", "Pediatrics", "Radiology", "Emergency");
-}
 
 app.UseCors("AllowedOrigins"); 
 //app.UseHttpsRedirection();
