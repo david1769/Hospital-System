@@ -7,6 +7,7 @@
 @using System.ComponentModel.DataAnnotations
 @using global::Services
 @using hospital_web.Services
+@attribute [AllowAnonymous]
 
 <h3 class="text-3xl font-bold text-gray-900 mb-6 text-center">Hospital Staff Login</h3>
 
@@ -55,7 +56,10 @@
         </button>
 
         <p class="mt-4 text-center text-sm text-gray-500">
-            Hint: You'll need to register a user on the API first, or use a default seed user if available.
+            Want to register? <a href="/register" class="text-indigo-600 hover:underline">Create an account</a>
+
+
+
         </p>
     </EditForm>
 </div>
@@ -106,7 +110,7 @@
                     statusMessage = "Login successful! Redirecting...";
 
                     // 3. Navigate the user to the secured patient management page
-                    NavManager.NavigateTo("/patients"); // No force reload needed
+                    NavManager.NavigateTo("/dashboard"); // No force reload needed
                 }
                 else
                 {

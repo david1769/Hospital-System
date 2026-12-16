@@ -1,11 +1,8 @@
-﻿@page "/register"
+﻿
+@page "/register"
+@attribute [AllowAnonymous]
 @inject HttpClient Http
-@inject AuthService AuthService
 @inject NavigationManager Navigation
-@inject IJSRuntime JS
-@inject RegisterModel registerModel
-
-
 
 <h3>Registration</h3>
 
@@ -48,11 +45,17 @@
         <div class="alert alert-success">@successMessage</div>
     }
 
+<p class="mt-4 text-center text-sm text-gray-500">
+    Already have an account? <a href="/login" class="text-indigo-600 hover:underline">Sign in</a>
+</p>
+
     </EditForm>
     </div>
+
+
 </div>
 @code {
-
+    private RegisterModel registerModel = new();
     private bool isLoading;
     private string? errorMessage;
     private string? successMessage;
@@ -76,26 +79,41 @@
 
             if (response.IsSuccessStatusCode)
             {
-                var result = await response.Content.ReadFromJsonAsync<AuthResponse>();
-                if (result?.Token != null)
-                {
-                    await AuthService.SetTokenAsync(result.Token);
-                    successMessage = "Registration successful! Logging you in...";
-                    Navigation.NavigateTo("/login");  
-                }
+                successMessage = "Registration successful! Redirecting to dashboard...";
+                StateHasChanged();
+                await Task.Delay(1500);
+                Navigation.NavigateTo("/dashboard");
+                return;
             }
-            else
-            {
-                var error = await response.Content.ReadAsStringAsync();
-                errorMessage = $"Registration failed: {error}";
-            }
+
+            errorMessage = ReadError(await response.Content.ReadAsStringAsync());
         }
         catch (Exception ex)
         {
             errorMessage = $"Error: {ex.Message}";
         }
-
-        isLoading = false;
+        finally
+        {
+            isLoading = false;
+        }
     }
 
+    // Turns Identity's JSON error list into readable text
+    private static string ReadError(string raw)
+    {
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(raw);
+            if (doc.RootElement.ValueKind == System.Text.Json.JsonValueKind.Array)
+            {
+                var messages = doc.RootElement.EnumerateArray().Select(e =>
+                    e.ValueKind == System.Text.Json.JsonValueKind.Object
+                    && e.TryGetProperty("description", out var d)
+                        ? d.GetString() : e.ToString());
+                return string.Join(" ", messages);
+            }
+        }
+        catch { }
+        return raw.Trim('"');
+    }
 }

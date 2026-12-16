@@ -2,7 +2,7 @@
 @inject NavigationManager Navigation
 @inject PatientService PatientService
 @inject IJSRuntime JsRuntime
-
+@attribute [Authorize(Roles = "Admin")]
 <PageTitle>Patient Records</PageTitle>
 
 <div class="container mx-auto p-6">

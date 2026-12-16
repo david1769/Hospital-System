@@ -1,0 +1,26 @@
+@page "/logout"
+@attribute [AllowAnonymous]
+@using global::Services
+@inject hospital_web.Services.IAuthService AuthService
+@inject AuthenticationStateProvider AuthStateProvider
+@inject NavigationManager Nav
+<div class="min-h-screen flex items-center justify-center bg-gray-100">
+    <p class="text-gray-600">Signing you out...</p>
+</div>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        // 1. Remove the token from the browser
+        await AuthService.RemoveTokenAsync();
+
+        // 2. Tell the app the user is now anonymous
+        if (AuthStateProvider is CustomAuthenticationStateProvider provider)
+        {
+            provider.NotifyUserLogout();
+        }
+
+        // 3. Go to login; replace the history entry so Back doesn't return here
+        Nav.NavigateTo("/login", replace: true);
+    }
+}

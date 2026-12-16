@@ -6,10 +6,18 @@
         <div class="text-xl font-bold">
             Hospital Management System (MVP)
         </div>
-        <!-- User/Login Status Placeholder (for Phase 3) -->
-        <div class="text-sm">
-            <a href="/login" class="hover:underline">Login</a>
+        <AuthorizeView>
+    <Authorized>
+        <div class="flex items-center gap-3">
+            <span class="text-sm text-gray-700">@context.User.Identity?.Name</span>
+            <a href="/logout"
+               class="px-3 py-1.5 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 transition">
+                Sign out
+            </a>
         </div>
+    </Authorized>
+</AuthorizeView>
+      
     </header>
 
     <!-- Main Content Area -->

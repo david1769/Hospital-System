@@ -51,8 +51,8 @@ namespace Services
         // Method to call when the user logs out
         public void NotifyUserLogout()
         {
-            // Tell Blazor the state has changed to anonymous
-            NotifyAuthenticationStateChanged(Task.FromResult(_anonymous));
+          var anonymous = new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity()));
+          NotifyAuthenticationStateChanged(Task.FromResult(anonymous));
         }
     }
 

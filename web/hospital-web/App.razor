@@ -1,17 +1,22 @@
-﻿@* This component sets up routing and applies authorization checks *@
-
-@inject NavigationManager Navigation
+﻿@inject NavigationManager Navigation
 
 <CascadingAuthenticationState>
     <Router AppAssembly="@typeof(App).Assembly">
         <Found Context="routeData">
             <AuthorizeRouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)">
-                <NotAuthorized>
-                    @{
-                         <RedirectToLogin ReturnUrl="@Uri.EscapeDataString(Navigation.Uri)" />
-
+                <NotAuthorized Context="authState">
+                    @if (authState.User.Identity?.IsAuthenticated != true)
+                    {
+                        <RedirectToLogin ReturnUrl="@Uri.EscapeDataString(Navigation.Uri)" />
+                    }
+                    else
+                    {
+                        <p class="p-4 text-danger">You don't have access to this page.</p>
                     }
                 </NotAuthorized>
+                <Authorizing>
+                    <p class="p-4">Checking sign-in...</p>
+                </Authorizing>
             </AuthorizeRouteView>
             <FocusOnNavigate RouteData="@routeData" Selector="h1" />
         </Found>
