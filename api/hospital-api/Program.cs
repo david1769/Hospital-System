@@ -68,9 +68,9 @@ if (Uri.TryCreate(databaseConnection, UriKind.Absolute, out var databaseUri)
     }.ConnectionString;  // end of converted DATABASE_URL
 }
 
+
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseNpgsql(databaseConnection));
-
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddDefaultTokenProviders();
@@ -107,7 +107,8 @@ builder.Services.AddAuthentication(options =>
     };
     
 });
-
+var dbInfo = new Npgsql.NpgsqlConnectionStringBuilder(databaseConnection);
+Console.WriteLine($"DB host: {dbInfo.Host} | database: {dbInfo.Database}");
 
 //Service 
 builder.Services.AddScoped<IPatientService, PatientService>();

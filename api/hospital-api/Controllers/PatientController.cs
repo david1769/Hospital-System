@@ -15,6 +15,7 @@ namespace hospital_api.Controllers
     //[Authorize]
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize(Roles = "Admin,Doctor")]
     public class PatientController : EntityController<Patient, PatientResponse, PatientRequest,FilterableRequest>
     {
         IPatientService service;
