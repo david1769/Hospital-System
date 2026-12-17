@@ -7,7 +7,8 @@
 @using System.ComponentModel.DataAnnotations
 @using global::Services
 @using hospital_web.Services
-
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
 <h3 class="text-3xl font-bold text-gray-900 mb-6 text-center">Hospital Staff Login</h3>
 
 <div class="max-w-md mx-auto bg-white p-8 rounded-xl shadow-2xl border border-indigo-200">
