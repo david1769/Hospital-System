@@ -1,5 +1,5 @@
 ﻿@page "/patients/edit/{Id:int}"
-@inject HttpClient Http
+@inject IHttpClientFactory HttpFactory
 @inject NavigationManager NavManager
 
 <h3 class="text-3xl font-bold text-gray-900 mb-6">Edit Patient Record (ID: @Id)</h3>
@@ -34,11 +34,16 @@ else
     {
         try
         {
-            patient = await Http.GetFromJsonAsync<Patient>($"http://localhost:5297/api/Patient/get-by-id?id={Id}");
+            var http = HttpFactory.CreateClient("AuthorizedClient");
+            var response = await http.GetFromJsonAsync<SingleDataResponse<Patient>>($"api/Patient/get-by-id?id={Id}");
+            patient = response?.Data;
+
+            if (patient == null)
+                errorMessage = "Patient not found.";
         }
         catch (Exception ex)
         {
-            errorMessage = $"Error loading patient: {ex.Message}. Check your API's Get(id) endpoint.";
+            errorMessage = $"Error loading patient: {ex.Message}";
         }
     }
 

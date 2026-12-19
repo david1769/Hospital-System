@@ -64,9 +64,9 @@
                             <p class="font-medium">Book Appointment</p>
                             <p class="text-sm text-gray-500 mt-1">Schedule a new visit</p>
                         </button>
-                        <button class="p-6 border border-gray-200 rounded-2xl hover:border-blue-500 hover:bg-blue-50 transition text-left">
+                        <button @onclick="ViewMedicalHistory" class="p-6 border border-gray-200 rounded-2xl hover:border-blue-500 hover:bg-blue-50 transition text-left">
                             <p class="font-medium">View Medical History</p>
-                            <p class="text-sm text-gray-500 mt-1">@patient.MedicalHistory</p>
+                            <p class="text-sm text-gray-500 mt-1">Appointments &amp; history</p>
                         </button>
                     </div>
                 </div>
@@ -128,6 +128,11 @@
     private void BookAppointment()
     {
         Navigation.NavigateTo($"/appointment-scheduler");
+    }
+
+    private void ViewMedicalHistory()
+    {
+        Navigation.NavigateTo($"/patients/medical-history/{PatientId}");
     }
     private static string GetGenderLabel(bool? gender) => gender switch
     {
