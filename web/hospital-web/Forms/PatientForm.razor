@@ -50,7 +50,7 @@
             <!-- Gender -->
             <div class="col-span-1">
                 <label for="gender" class="block text-sm font-medium text-gray-700">Gender *</label>
-                <InputSelect id="gender" @bind-Value="NewPatient.Gender"
+                <InputSelect id="gender" @bind-Value="GenderString"
                              class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2">
                     <option value="">Select...</option>
                     <option value="true">Male</option>
@@ -164,25 +164,49 @@
         }
     }
 
+    private bool _patientLoaded = false;
+
+    // Bridge between the string option values ("true"/"false"/"") in the
+    // <select> and the bool? Gender field on the model. Binding InputSelect
+    // directly to bool? is unreliable because the browser always sends strings.
+    private string GenderString
+    {
+        get => NewPatient.Gender switch
+        {
+            true  => "true",
+            false => "false",
+            null  => ""
+        };
+        set => NewPatient.Gender = value switch
+        {
+            "true"  => true,
+            "false" => false,
+            _       => null
+        };
+    }
+
     protected override void OnParametersSet()
     {
-        if (PatientToEdit != null)
+        // Only copy PatientToEdit into the form model once.
+        // If we re-copy on every render cycle the form values the user has
+        // already changed get overwritten by the original data.
+        if (PatientToEdit != null && !_patientLoaded)
         {
-            // Copy data from PatientToEdit into NewPatient to bind the form
+            _patientLoaded = true;
             NewPatient = new Patient
             {
-                Id = PatientToEdit.Id,
-                FirstName = PatientToEdit.FirstName,
-                LastName = PatientToEdit.LastName,
-                DateOfBirth = PatientToEdit.DateOfBirth,
-                Gender = PatientToEdit.Gender,
-                NationalIdNumber = PatientToEdit.NationalIdNumber,
-                PhoneNumber = PatientToEdit.PhoneNumber,
-                Email = PatientToEdit.Email,
-                Address = PatientToEdit.Address,
-                EmergencyContact = PatientToEdit.EmergencyContact,
-                MedicalHistory = PatientToEdit.MedicalHistory,
-                InsuranceProviderId = PatientToEdit.InsuranceProviderId,
+                Id                   = PatientToEdit.Id,
+                FirstName            = PatientToEdit.FirstName,
+                LastName             = PatientToEdit.LastName,
+                DateOfBirth          = PatientToEdit.DateOfBirth,
+                Gender               = PatientToEdit.Gender,
+                NationalIdNumber     = PatientToEdit.NationalIdNumber,
+                PhoneNumber          = PatientToEdit.PhoneNumber,
+                Email                = PatientToEdit.Email,
+                Address              = PatientToEdit.Address,
+                EmergencyContact     = PatientToEdit.EmergencyContact,
+                MedicalHistory       = PatientToEdit.MedicalHistory,
+                InsuranceProviderId  = PatientToEdit.InsuranceProviderId,
                 HealthInsuranceNumber = PatientToEdit.HealthInsuranceNumber
             };
         }
