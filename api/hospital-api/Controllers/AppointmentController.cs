@@ -80,6 +80,34 @@ namespace hospital_api.Controllers
         }
 
 
+        [HttpGet("by-patient/{patientId:int}")]
+        public async Task<IActionResult> GetByPatient(int patientId)
+        {
+            var appointments = await _context.Appointment
+                .Where(a => a.PatientId == patientId && a.IsActive == true)
+                .Include(a => a.Patient)
+                .Include(a => a.Doctor)
+                .Include(a => a.Status)
+                .Include(a => a.Department)
+                .OrderByDescending(a => a.AppointmentDate)
+                .ToListAsync();
+
+            var events = appointments.Select(a => new
+            {
+                id              = a.Id,
+                patientId       = a.PatientId,
+                patientName     = $"{a.Patient?.FirstName} {a.Patient?.LastName}".Trim(),
+                doctorName      = $"{a.Doctor?.FirstName} {a.Doctor?.LastName}".Trim(),
+                appointmentDate = a.AppointmentDate,
+                statusName      = a.Status?.Name,
+                departmentName  = a.Department?.Name,
+                notes           = a.Notes,
+                followUpRequired = a.FollowUpRequired
+            });
+
+            return Ok(new { data = events, success = true });
+        }
+
         [HttpGet("get-total-appointments")]
         public async Task<IActionResult> GetTotalAppointments()
         {

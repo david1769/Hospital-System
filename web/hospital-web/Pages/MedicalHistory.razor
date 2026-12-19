@@ -1,0 +1,254 @@
+@page "/patients/medical-history/{PatientId:int}"
+@inject PatientService PatientService
+@inject IHttpClientFactory HttpFactory
+@inject NavigationManager Navigation
+@attribute [Authorize(Roles = "Admin")]
+<PageTitle>Medical History</PageTitle>
+
+<div class="container mx-auto p-6 max-w-5xl">
+
+    <!-- Back / header row -->
+    <div class="flex items-center justify-between mb-8">
+        <button @onclick="GoBack"
+                class="flex items-center gap-2 text-gray-600 hover:text-gray-800 transition">
+            ← Back to Patient
+        </button>
+        @if (patient != null)
+        {
+            <span class="text-sm text-gray-400">Patient ID: @patient.Id</span>
+        }
+    </div>
+
+    @if (patient == null && !loadError)
+    {
+        <div class="flex items-center justify-center py-24 text-gray-400">
+            <svg class="animate-spin h-6 w-6 mr-3" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
+            </svg>
+            Loading…
+        </div>
+    }
+    else if (loadError)
+    {
+        <div class="bg-red-50 border-l-4 border-red-500 text-red-700 p-5 rounded-xl">
+            <p class="font-semibold">Could not load patient data</p>
+            <p class="text-sm mt-1">@errorMessage</p>
+        </div>
+    }
+    else if (patient != null)
+    {
+        <!-- Patient banner -->
+        <div class="bg-white rounded-3xl shadow p-6 mb-8 flex items-center gap-6">
+            <div class="w-20 h-20 shrink-0 bg-blue-100 rounded-full flex items-center justify-center text-3xl font-bold text-blue-600">
+                @(patient.FirstName?[0].ToString().ToUpper())@(patient.LastName?[0].ToString().ToUpper())
+            </div>
+            <div class="flex-1">
+                <h1 class="text-2xl font-bold text-gray-800">@patient.FullName</h1>
+                <p class="text-gray-500 text-sm mt-1">
+                    @(patient.Gender == true ? "Male" : "Female") &bull;
+                    DOB: @patient.DateOfBirth?.ToString("dd MMM yyyy") &bull;
+                    @(patient.Email ?? "No email")
+                </p>
+            </div>
+            <div class="text-right hidden md:block">
+                <p class="text-sm text-gray-400">Insurance</p>
+                <p class="font-medium text-gray-700">@(patient.InsuranceProviderName ?? "—")</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+            <!-- Left column: static medical history note -->
+            <div class="lg:col-span-1 space-y-6">
+
+                <div class="bg-white rounded-3xl shadow p-6">
+                    <h2 class="text-lg font-semibold text-gray-800 mb-4">Medical History</h2>
+                    @if (string.IsNullOrWhiteSpace(patient.MedicalHistory))
+                    {
+                        <p class="text-gray-400 text-sm">No medical history recorded.</p>
+                    }
+                    else
+                    {
+                        <p class="text-gray-700 leading-relaxed whitespace-pre-wrap">@patient.MedicalHistory</p>
+                    }
+                </div>
+
+                <div class="bg-white rounded-3xl shadow p-6 space-y-3">
+                    <h2 class="text-lg font-semibold text-gray-800 mb-2">Contact Details</h2>
+                    <div>
+                        <p class="text-xs text-gray-400 uppercase tracking-wide">Phone</p>
+                        <p class="font-medium">@(patient.PhoneNumber?.ToString() ?? "—")</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-gray-400 uppercase tracking-wide">Emergency Contact</p>
+                        <p class="font-medium">@(patient.EmergencyContact?.ToString() ?? "—")</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-gray-400 uppercase tracking-wide">Address</p>
+                        <p class="font-medium">@(patient.Address ?? "—")</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-gray-400 uppercase tracking-wide">National ID</p>
+                        <p class="font-medium">@(patient.NationalIdNumber?.ToString() ?? "—")</p>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Right column: appointment history -->
+            <div class="lg:col-span-2">
+                <div class="bg-white rounded-3xl shadow p-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-lg font-semibold text-gray-800">Appointment History</h2>
+                        <span class="text-sm text-gray-400">@appointments.Count visit@(appointments.Count == 1 ? "" : "s")</span>
+                    </div>
+
+                    @if (appointmentsLoading)
+                    {
+                        <p class="text-gray-400 text-sm py-8 text-center">Loading appointments…</p>
+                    }
+                    else if (appointments.Count == 0)
+                    {
+                        <div class="py-12 text-center text-gray-400">
+                            <p class="text-4xl mb-3">📋</p>
+                            <p class="font-medium">No appointments on record</p>
+                            <p class="text-sm mt-1">Appointments booked for this patient will appear here.</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="space-y-4">
+                            @foreach (var appt in appointments)
+                            {
+                                <div class="border border-gray-100 rounded-2xl p-5 hover:border-blue-200 hover:bg-blue-50/30 transition">
+                                    <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+                                        <div>
+                                            <p class="font-semibold text-gray-800">
+                                                @appt.AppointmentDate?.ToLocalTime().ToString("dd MMM yyyy, HH:mm")
+                                            </p>
+                                            <p class="text-sm text-gray-500 mt-0.5">
+                                                Dr. @appt.DoctorName
+                                                @if (!string.IsNullOrEmpty(appt.DepartmentName))
+                                                {
+                                                    <span> &bull; @appt.DepartmentName</span>
+                                                }
+                                            </p>
+                                        </div>
+                                        <div class="flex items-center gap-2 flex-wrap">
+                                            @if (!string.IsNullOrEmpty(appt.StatusName))
+                                            {
+                                                <span class="px-3 py-1 rounded-full text-xs font-medium @GetStatusClass(appt.StatusName)">
+                                                    @appt.StatusName
+                                                </span>
+                                            }
+                                            @if (appt.FollowUpRequired)
+                                            {
+                                                <span class="px-3 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-700">
+                                                    Follow-up required
+                                                </span>
+                                            }
+                                        </div>
+                                    </div>
+                                    @if (!string.IsNullOrWhiteSpace(appt.Notes))
+                                    {
+                                        <p class="text-sm text-gray-600 leading-relaxed bg-gray-50 rounded-xl px-4 py-3 mt-2">
+                                            @appt.Notes
+                                        </p>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public int PatientId { get; set; }
+
+    private Patient? patient;
+    private List<AppointmentHistoryItem> appointments = new();
+
+    private bool loadError = false;
+    private bool appointmentsLoading = true;
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Task.WhenAll(LoadPatientAsync(), LoadAppointmentsAsync());
+    }
+
+    private async Task LoadPatientAsync()
+    {
+        try
+        {
+            patient = await PatientService.GetByIdAsync(PatientId);
+            if (patient == null)
+            {
+                loadError = true;
+                errorMessage = $"No patient found with ID {PatientId}.";
+            }
+        }
+        catch (Exception ex)
+        {
+            loadError = true;
+            errorMessage = ex.Message;
+        }
+    }
+
+    private async Task LoadAppointmentsAsync()
+    {
+        try
+        {
+            var http = HttpFactory.CreateClient("AuthorizedClient");
+            var response = await http.GetFromJsonAsync<AppointmentHistoryResponse>(
+                $"api/Appointment/by-patient/{PatientId}");
+
+            appointments = response?.Data ?? new();
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Could not load appointments: {ex.Message}");
+            appointments = new();
+        }
+        finally
+        {
+            appointmentsLoading = false;
+        }
+    }
+
+    private void GoBack() => Navigation.NavigateTo($"/patients/details/{PatientId}");
+
+    private static string GetStatusClass(string? status) => status?.ToLower() switch
+    {
+        "completed"  => "bg-green-100 text-green-700",
+        "cancelled"  => "bg-red-100 text-red-700",
+        "pending"    => "bg-yellow-100 text-yellow-700",
+        "scheduled"  => "bg-blue-100 text-blue-700",
+        _            => "bg-gray-100 text-gray-600"
+    };
+
+    // Matches the anonymous shape returned by the new API endpoint.
+    private class AppointmentHistoryItem
+    {
+        public int Id { get; set; }
+        public int PatientId { get; set; }
+        public string? PatientName { get; set; }
+        public string? DoctorName { get; set; }
+        public DateTime? AppointmentDate { get; set; }
+        public string? StatusName { get; set; }
+        public string? DepartmentName { get; set; }
+        public string? Notes { get; set; }
+        public bool FollowUpRequired { get; set; }
+    }
+
+    private class AppointmentHistoryResponse
+    {
+        public List<AppointmentHistoryItem>? Data { get; set; }
+        public bool Success { get; set; }
+    }
+}
