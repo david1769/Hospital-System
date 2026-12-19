@@ -1,9 +1,11 @@
 ﻿@page "/appointment-scheduler"
 @using Microsoft.JSInterop
+@using System.Net.Http.Json;
+@using System.Text.Json;
 @inject IJSRuntime JSRuntime
 @inject DoctorService DoctorService
 @inject ReferenceDataService ReferenceDataService   
-@attribute [AllowAnonymous]
+@attribute [Authorize(Roles = "Admin")]
 <div class="container mx-auto px-4 py-6 max-w-7xl">
     <h1 class="text-3xl font-bold text-gray-900 mb-6">Appointment Schedule</h1>
 
@@ -90,17 +92,16 @@
 
     private async Task InitializeCalendarAsync()
     {
-        // Optional: load any modules if using modular import later
-        // For global CDN this is usually not needed
         var dotNetRef = DotNetObjectReference.Create(this);
-        var apiBase = "https://hospital-api-ya93.onrender.com";
-        // Retry up to 10 times (2 seconds total)
+        // Retry up to 10 times (2 seconds total) in case the JS bundle is still loading.
         for (int i = 0; i < 10; i++)
         {
             try
-
             {
-                await JSRuntime.InvokeVoidAsync("initFullCalendar", dotNetRef, apiBase.ToString());
+                // apiBase is no longer used by JS (fetching goes through the JSInvokable
+                // method so the authenticated AuthorizedClient handles the token), but we
+                // keep the parameter to avoid changing the JS function signature.
+                await JSRuntime.InvokeVoidAsync("initFullCalendar", dotNetRef, "");
                 Console.WriteLine("Calendar initialized successfully");
                 return;
             }
@@ -191,25 +192,35 @@
 
     [Inject] private IHttpClientFactory HttpFactory { get; set; } = default!;
 
-    private string GetAppointmentsApiUrl(DateTime start, DateTime end)
+    // Called by FullCalendar via JS interop. Uses AuthorizedClient so the JWT
+    // Bearer token is attached automatically — no raw fetch() in JavaScript.
+    [JSInvokable]
+    public async Task<JsonElement> GetAppointments(
+        string start,
+        string end,
+        string doctorId,
+        string departmentId)
     {
-        var uriBuilder = new UriBuilder("http://localhost:5297/api/appointments");
-        var query = System.Web.HttpUtility.ParseQueryString(uriBuilder.Query);
+        // "AuthorizedClient" is the named client registered in Program.cs with
+        // BearerTokenHandler. It points to localhost in development and to the
+        // Render URL in production — no hard-coded URLs here.
+        var client = HttpFactory.CreateClient("AuthorizedClient");
 
-        query["start"] = start.ToString("o");
-        query["end"] = end.ToString("o");
+        var url = $"api/Appointment?start={Uri.EscapeDataString(start)}" +
+                  $"&end={Uri.EscapeDataString(end)}";
 
-        if (!string.IsNullOrEmpty(SelectedDoctorId))
-            query["doctorId"] = SelectedDoctorId;
+        if (!string.IsNullOrWhiteSpace(doctorId) && doctorId != "0")
+            url += $"&doctorId={Uri.EscapeDataString(doctorId)}";
 
-        if (!string.IsNullOrEmpty(SelectedDeptId))
-            query["departmentId"] = SelectedDeptId;
+        if (!string.IsNullOrWhiteSpace(departmentId) && departmentId != "0")
+            url += $"&departmentId={Uri.EscapeDataString(departmentId)}";
 
-        uriBuilder.Query = query.ToString();
-        return uriBuilder.ToString();
+        var response = await client.GetAsync(url);
+        response.EnsureSuccessStatusCode();
+
+        var result = await response.Content.ReadFromJsonAsync<JsonElement>();
+        return result;
     }
-
-
     public void Dispose()
     {
         // cleanup if needed

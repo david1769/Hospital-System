@@ -3,7 +3,7 @@
 @inject DoctorService DoctorService
 @inject IJSRuntime JSRuntime
 @page "/doctors"
-@attribute [AllowAnonymous]
+@attribute [Authorize(Roles = "Admin")]
 @using hospital_web.Cards
 <div class="min-h-screen bg-gray-50">
     <div class="container mx-auto px-4 py-8">

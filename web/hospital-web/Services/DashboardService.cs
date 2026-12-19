@@ -16,19 +16,15 @@ public class DashboardService
 
         }
      
+        // Uses _httpClient (AuthorizedClient) so the base address is set by
+        // Program.cs — localhost in development, Render in production.
         public async Task<List<Appointment>> GetAppointmentsAsync(DateTime start, DateTime end,
             string? doctorId = null, string? departmentId = null)
         {
             var url = BuildAppointmentsUrl(start, end, doctorId, departmentId);
-
-
             var response = await _httpClient.GetFromJsonAsync<List<Appointment>>(url);
             return response ?? new List<Appointment>();
         }
-
-        // Add more methods below...
-
-
 
         public async Task<int> GetTodayAppointmentsCountAsync(string? doctorId = null, string? deptId = null)
         {
@@ -45,17 +41,16 @@ public class DashboardService
             return appointments.Count;
         }
 
-        private string BuildAppointmentsUrl(DateTime start, DateTime end, string? doctorId, string? deptId)
+        // Builds a relative URL so the base address from AuthorizedClient applies.
+        private static string BuildAppointmentsUrl(DateTime start, DateTime end, string? doctorId, string? deptId)
         {
-            var uri = new UriBuilder("https://hospital-api-ya93.onrender.com/api/appointments");
-            var query = System.Web.HttpUtility.ParseQueryString(uri.Query);
-            query["start"] = start.ToString("o");
-            query["end"] = end.ToString("o");
-            if (!string.IsNullOrEmpty(doctorId)) query["doctorId"] = doctorId;
-            if (!string.IsNullOrEmpty(deptId)) query["departmentId"] = deptId;
+            var url = $"api/Appointment?start={Uri.EscapeDataString(start.ToString("o"))}" +
+                      $"&end={Uri.EscapeDataString(end.ToString("o"))}";
 
-            uri.Query = query.ToString()!;
-            return uri.ToString();
+            if (!string.IsNullOrEmpty(doctorId)) url += $"&doctorId={Uri.EscapeDataString(doctorId)}";
+            if (!string.IsNullOrEmpty(deptId))   url += $"&departmentId={Uri.EscapeDataString(deptId)}";
+
+            return url;
         }
 
         public async Task<int> GetTotalPatientsCountAsync()

@@ -13,6 +13,8 @@ namespace hospital_api.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize(Roles = "Admin,Doctor")]
+
     public class AppointmentController : EntityController<Appointment, AppointmentResponse, AppointmentRequest, FilterableRequest>
     {
         IAppointmentService service;
